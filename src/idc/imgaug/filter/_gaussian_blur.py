@@ -3,7 +3,7 @@ from typing import List
 
 from ._base_image_augmentation import BaseImageAugmentation, IMGAUG_MODE_REPLACE
 from wai.logging import LOGGING_WARNING
-from idc.api import ImageClassificationData, ObjectDetectionData, ImageSegmentationData
+from idc.api import ImageClassificationData, ObjectDetectionData, ImageSegmentationData, DepthData
 import imgaug.augmenters as iaa
 
 
@@ -69,7 +69,7 @@ class GaussianBlur(BaseImageAugmentation):
         :return: the list of classes
         :rtype: list
         """
-        return [ImageClassificationData, ObjectDetectionData, ImageSegmentationData]
+        return [ImageClassificationData, ObjectDetectionData, ImageSegmentationData, DepthData]
 
     def generates(self) -> List:
         """
@@ -78,7 +78,7 @@ class GaussianBlur(BaseImageAugmentation):
         :return: the list of classes
         :rtype: list
         """
-        return [ImageClassificationData, ObjectDetectionData, ImageSegmentationData]
+        return [ImageClassificationData, ObjectDetectionData, ImageSegmentationData, DepthData]
 
     def _create_argparser(self) -> argparse.ArgumentParser:
         """

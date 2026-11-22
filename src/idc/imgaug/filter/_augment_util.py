@@ -1,5 +1,7 @@
 import logging
+import numpy as np
 import imageio.v2 as imageio
+from imgaug import HeatmapsOnImage
 from imgaug.augmentables.bbs import BoundingBox, BoundingBoxesOnImage
 from imgaug.augmentables.polys import Polygon, PolygonsOnImage
 from imgaug.augmentables.segmaps import SegmentationMapsOnImage
@@ -7,7 +9,8 @@ from wai.common.adams.imaging.locateobjects import LocatedObjects, absolute_to_n
 from wai.common.geometry import Point as WaiPoint
 from wai.common.geometry import Polygon as WaiPolygon
 
-from idc.api import ImageData, ObjectDetectionData, ImageSegmentationData, combine_layers, split_layers, array_to_image
+from idc.api import ImageData, ObjectDetectionData, ImageSegmentationData, DepthData, combine_layers, split_layers, \
+    array_to_image, DepthInformation
 
 
 def augment_image(item: ImageData, pipeline, image_name: str = None, logger: logging.Logger = None) -> ImageData:
@@ -33,6 +36,8 @@ def augment_image(item: ImageData, pipeline, image_name: str = None, logger: log
     bboxesoi = None
     polysoi = None
     imgsegmap = None
+    heatmap = None
+    heatmap_range = None
     normalized = False
     annotation = item.annotation
 
@@ -69,16 +74,25 @@ def augment_image(item: ImageData, pipeline, image_name: str = None, logger: log
             combined = combine_layers(item)
             imgsegmap = SegmentationMapsOnImage(combined, shape=(item.image_height, item.image_width))
 
+        # depth
+        elif isinstance(item, DepthData):
+            heatmap_range = (np.min(item.annotation.data), np.max(item.annotation.data))
+            normalized = (item.annotation.data - heatmap_range[0]) / (heatmap_range[1] - heatmap_range[0])
+            heatmap = HeatmapsOnImage(normalized, shape=(item.image_height, item.image_width))
+
     # augment
     bbs_aug = None
     polys_aug = None
     imgsegmap_aug = None
+    heatmap_aug = None
     if bboxesoi is not None:
         image_aug, bbs_aug = pipeline(image=image, bounding_boxes=bboxesoi)
     elif polysoi is not None:
         image_aug, polys_aug = pipeline(image=image, polygons=polysoi)
     elif imgsegmap is not None:
         image_aug, imgsegmap_aug = pipeline(image=image, segmentation_maps=imgsegmap)
+    elif heatmap is not None:
+        image_aug, heatmap_aug = pipeline(image=image, heatmaps=heatmap)
     else:
         image_aug = pipeline(image=image)
 
@@ -132,8 +146,13 @@ def augment_image(item: ImageData, pipeline, image_name: str = None, logger: log
                 if logger is not None:
                     logger.exception("Failed to convert polygon #%d back into located object: %s" % (i, str(poly)))
         annotation_new = LocatedObjects(objs_aug)
+
     elif imgsegmap_aug is not None:
         annotation_new = split_layers(imgsegmap_aug.get_arr(), annotation.labels)
+    elif heatmap_aug is not None:
+        normalized = heatmap_aug.get_arr()
+        scaled = normalized * (heatmap_range[1] - heatmap_range[0]) + heatmap_range[0]
+        annotation_new = DepthInformation(data=scaled)
 
     # convert back to normalized space?
     if (objs_aug is not None) and normalized:

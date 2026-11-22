@@ -36,6 +36,7 @@ Changelog
 - added filter `remove-overlapping-polygons` for removing overlapping polygons
 - the `roi-images` filter now allows removing the background outside of polygon annotations
 - added filter `exif-autorotate-annotations` that rotates images and annotations according to the EXIF information
+- added support for processing depth data to filters: crop, flip, gaussian-blur, linear-contrast, rotate, scale
 
 
 0.1.0 (2025-10-31)
