@@ -3,6 +3,7 @@
 * [aruco-autorotate](aruco-autorotate.md)
 * [aruco-crop](aruco-crop.md)
 * [aruco-detector](aruco-detector.md)
+* [aruco-roi-od](aruco-roi-od.md)
 * [change-grayscale](change-grayscale.md)
 * [clip-grayscale](clip-grayscale.md)
 * [code-detector](code-detector.md)

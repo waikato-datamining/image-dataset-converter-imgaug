@@ -37,6 +37,8 @@ Changelog
 - the `roi-images` filter now allows removing the background outside of polygon annotations
 - added filter `exif-autorotate-annotations` that rotates images and annotations according to the EXIF information
 - added support for processing depth data to filters: crop, flip, gaussian-blur, linear-contrast, rotate, scale
+- added `aruco-roi-od` filter that crops the object detection annotations according to the ROI defined by the
+  ArUco markers
 
 
 0.1.0 (2025-10-31)
