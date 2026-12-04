@@ -130,7 +130,7 @@ class ArucoDetector(RequiredFormatFilter):
 
         for item in make_list(data):
             # prepare image
-            gray = ensure_grayscale(item.image, logger=self.logger())
+            gray = ensure_grayscale(item.image)
             gray = np.array(gray).astype(np.uint8)
 
             # set up detector
