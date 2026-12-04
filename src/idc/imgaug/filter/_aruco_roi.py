@@ -329,7 +329,7 @@ class ArucoROI(RequiredFormatFilter):
                     self._add_crop_success(item_new, True)
                 else:
                     item_new = item.duplicate()
-                    self._add_crop_success(item_new, False)
+                    self._add_crop_success(item_new, True)   # not having to crop any annotations is still a successful operation!
                 result.append(item_new)
             except:
                 self.logger().exception("Failed to apply ROI!")
