@@ -9,7 +9,8 @@ import numpy as np
 from wai.common.adams.imaging.locateobjects import LocatedObject
 from wai.logging import LOGGING_WARNING
 
-from idc.api import ImageData, REQUIRED_FORMAT_GRAYSCALE, ensure_grayscale
+from idc.api import ImageData, REQUIRED_FORMAT_GRAYSCALE, ensure_grayscale, ImageClassificationData, \
+    ImageSegmentationData, ObjectDetectionData, DepthData
 from idc.filter import RequiredFormatFilter
 from idc.imgaug.filter._sub_images_utils import extract_regions
 from kasperl.api import make_list, flatten_list
@@ -141,7 +142,7 @@ class ArucoCrop(RequiredFormatFilter):
 
     def __init__(self, incorrect_format_action: str = None,
                  aruco_type: str = None, min_num_markers: int = None, crop_type: str = None, crop_success_key: str = None,
-                 exclude_partial: bool = False, logger_name: str = None, logging_level: str = LOGGING_WARNING):
+                 logger_name: str = None, logging_level: str = LOGGING_WARNING):
         """
         Initializes the filter.
 
@@ -155,8 +156,6 @@ class ArucoCrop(RequiredFormatFilter):
         :type crop_type: str
         :param crop_success_key: the (optional) key in the meta-data to store the crop success in (true/false)
         :type crop_success_key: str
-        :param exclude_partial: whether to include only annotations that fit fully into a region or also partial ones (objdet)
-        :type exclude_partial: bool
         :param logger_name: the name to use for the logger
         :type logger_name: str
         :param logging_level: the logging level to use
@@ -168,7 +167,6 @@ class ArucoCrop(RequiredFormatFilter):
         self.min_num_markers = min_num_markers
         self.crop_type = crop_type
         self.crop_success_key = crop_success_key
-        self.exclude_partial = exclude_partial
 
     def name(self) -> str:
         """
@@ -213,7 +211,7 @@ class ArucoCrop(RequiredFormatFilter):
         :return: the list of classes
         :rtype: list
         """
-        return [ImageData]
+        return [ImageClassificationData, ImageSegmentationData, ObjectDetectionData, DepthData]
 
     def _create_argparser(self) -> argparse.ArgumentParser:
         """
@@ -227,7 +225,6 @@ class ArucoCrop(RequiredFormatFilter):
         parser.add_argument("-m", "--min_num_markers", type=int, default=3, help="The minimum number of markers that need to be detected in order to proceed with cropping.", required=False)
         parser.add_argument("-c", "--crop_type", choices=ARUCO_CROP_TYPES, default=DEFAULT_CROP_TYPE, help="How to crop in relation to the markers.", required=False)
         parser.add_argument("--crop_success_key", type=str, default=None, help="The meta-data key to store the crop success under (true/false).", required=False)
-        parser.add_argument("--exclude_partial", action="store_true", help="Whether to include only objdet annotations that fit fully into a region or also partial ones", required=False)
         return parser
 
     def _apply_args(self, ns: argparse.Namespace):
@@ -242,7 +239,6 @@ class ArucoCrop(RequiredFormatFilter):
         self.min_num_markers = ns.min_num_markers
         self.crop_type = ns.crop_type
         self.crop_success_key = ns.crop_success_key
-        self.exclude_partial = ns.exclude_partial
 
     def initialize(self):
         """
@@ -255,8 +251,6 @@ class ArucoCrop(RequiredFormatFilter):
             self.min_num_markers = 3
         if self.crop_type is None:
             self.crop_type = DEFAULT_CROP_TYPE
-        if self.exclude_partial is None:
-            self.exclude_partial = False
 
     def _determine_corner(self, marker_corners, left_top: bool) -> Tuple[int, int]:
         """
@@ -441,7 +435,7 @@ class ArucoCrop(RequiredFormatFilter):
             obj = LocatedObject(crop_rect.left, crop_rect.top, crop_rect.width, crop_rect.height)
             try:
                 new_items = extract_regions(item, regions_lobj=[obj], regions_xyxy=[bbox], suppress_empty=False, suffix="",
-                                            include_partial=not self.exclude_partial, logger=self.logger())
+                                            include_partial=True, logger=self.logger())
             except:
                 self.logger().exception("Failed to extract regions!")
                 self._add_crop_success(item, False)
