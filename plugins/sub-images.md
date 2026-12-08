@@ -13,6 +13,7 @@ usage: sub-images [-h] [-l {DEBUG,INFO,WARNING,ERROR,CRITICAL}]
                   [--overlap_right RIGHT] [--overlap_bottom BOTTOM]
                   [-s {none,x-then-y,y-then-x}] [-p] [--min_partial_iou IOU]
                   [-e] [-S SUFFIX] [--pad_width WIDTH] [--pad_height HEIGHT]
+                  [-t [FIELD ...]]
 
 Extracts sub-images (incl their annotations) from the images coming through,
 using the defined regions or #rows/cols. When using x/y in the suffix, these
@@ -69,5 +70,8 @@ options:
   --pad_width WIDTH     The width to pad the sub-images to (on the right).
                         (default: None)
   --pad_height HEIGHT   The height to pad the sub-images to (at the bottom).
+                        (default: None)
+  -t [FIELD ...], --metadata_transfer [FIELD ...]
+                        The meta-data fields to transfer to the tiles.
                         (default: None)
 ```

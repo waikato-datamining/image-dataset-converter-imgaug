@@ -20,6 +20,7 @@ class SubImages(BatchFilter):
                  overlap_right: int = None, overlap_bottom: int = None, partial_sub_images: bool = False,
                  include_partial: bool = False, suppress_empty: bool = False, suffix: str = DEFAULT_SUFFIX,
                  pad_width: int = None, pad_height: int = None, min_partial_iou: float = None,
+                 metadata_transfer: List[str] = None,
                  logger_name: str = None, logging_level: str = LOGGING_WARNING):
         """
         Initializes the filter.
@@ -54,6 +55,8 @@ class SubImages(BatchFilter):
         :type pad_height: int
         :param min_partial_iou: when including partial objdet annotations, only keep if IoU between partial and full objdet is at least this threshold, ignored if 0
         :type min_partial_iou: float
+        :param metadata_transfer: the metadata fields to transfer
+        :type metadata_transfer: list
         :param logger_name: the name to use for the logger
         :type logger_name: str
         :param logging_level: the logging level to use
@@ -75,6 +78,7 @@ class SubImages(BatchFilter):
         self.pad_width = pad_width
         self.pad_height = pad_height
         self.min_partial_iou = min_partial_iou
+        self.metadata_transfer = metadata_transfer
         self._regions_xyxy = None
         self._regions_lobj = None
 
@@ -138,6 +142,7 @@ class SubImages(BatchFilter):
         parser.add_argument("-S", "--suffix", metavar="SUFFIX", type=str, default=DEFAULT_SUFFIX, help="The suffix pattern to use for the generated sub-images, available placeholders: " + "|".join(PLACEHOLDERS), required=False)
         parser.add_argument("--pad_width", metavar="WIDTH", type=int, default=None, help="The width to pad the sub-images to (on the right).", required=False)
         parser.add_argument("--pad_height", metavar="HEIGHT", type=int, default=None, help="The height to pad the sub-images to (at the bottom).", required=False)
+        parser.add_argument("-t", "--metadata_transfer", metavar="FIELD", type=str, default=None, help="The meta-data fields to transfer to the tiles.", required=False, nargs="*")
         return parser
 
     def _apply_args(self, ns: argparse.Namespace):
@@ -163,6 +168,7 @@ class SubImages(BatchFilter):
         self.suffix = ns.suffix
         self.pad_width = ns.pad_width
         self.pad_height = ns.pad_height
+        self.metadata_transfer = ns.metadata_transfer
 
     def initialize(self):
         """
@@ -196,6 +202,8 @@ class SubImages(BatchFilter):
             self.overlap_right = 0
         if self.overlap_bottom is None:
             self.overlap_bottom = 0
+        if self.metadata_transfer is None:
+            self.metadata_transfer = []
             
         self._regions_lobj = None
         self._regions_xyxy = None
@@ -238,7 +246,17 @@ class SubImages(BatchFilter):
             if sub_items is None:
                 result.append(item)
             else:
+                meta = None
+                if item.has_metadata():
+                    meta = item.get_metadata()
                 for _, sub_item, _ in sub_items:
+                    # transfer meta-data fields
+                    if meta is not None:
+                        for field in self.metadata_transfer:
+                            if field in meta:
+                                if not sub_item.has_metadata():
+                                    sub_item.set_metadata(dict())
+                                sub_item.get_metadata()[field] = meta[field]
                     result.append(sub_item)
 
         return flatten_list(result)

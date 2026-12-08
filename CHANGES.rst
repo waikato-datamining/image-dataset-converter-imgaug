@@ -39,6 +39,8 @@ Changelog
 - added support for processing depth data to filters: crop, flip, gaussian-blur, linear-contrast, rotate, scale
 - added `aruco-roi-od` filter that crops the object detection annotations according to the ROI defined by the
   ArUco markers
+- filters `sub-images` and `meta-sub-images` now have the `--metadata_transfer` parameter that
+  specifies the names of the metadata fields to transfer to the tiles
 
 
 0.1.0 (2025-10-31)

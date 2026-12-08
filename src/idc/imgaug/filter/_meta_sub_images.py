@@ -26,7 +26,7 @@ class MetaSubImages(BatchFilter):
                  base_filter: str = None, base_filter_format: str = None,
                  rebuild_image: bool = False, merge_adjacent_polygons: bool = False, max_dist_adjacent_polygons: float = None,
                  max_slope_diff_adjacent_polygons: float = None, pad_width: int = None, pad_height: int = None,
-                 min_partial_iou: float = None,
+                 min_partial_iou: float = None, metadata_transfer: List[str] = None,
                  logger_name: str = None, logging_level: str = LOGGING_WARNING):
         """
         Initializes the filter.
@@ -69,6 +69,8 @@ class MetaSubImages(BatchFilter):
         :type pad_height: int
         :param min_partial_iou: when including partial objdet annotations, only keep if IoU between partial and full objdet is at least this threshold, ignored if 0
         :type min_partial_iou: float
+        :param metadata_transfer: the metadata fields to transfer
+        :type metadata_transfer: list
         :param logger_name: the name to use for the logger
         :type logger_name: str
         :param logging_level: the logging level to use
@@ -96,6 +98,7 @@ class MetaSubImages(BatchFilter):
         self.pad_width = pad_width
         self.pad_height = pad_height
         self.min_partial_iou = min_partial_iou
+        self.metadata_transfer = metadata_transfer
         self._regions_xyxy = None
         self._regions_lobj = None
         self._base_filter = None
@@ -165,6 +168,7 @@ class MetaSubImages(BatchFilter):
         parser.add_argument("--max_slope_diff_adjacent_polygons", metavar="SLOPE_DIFF", type=float, default=1e-6, help="The maximum slope difference between polygon sides for them to be considered adjacent.", required=False)
         parser.add_argument("--pad_width", metavar="WIDTH", type=int, default=None, help="The width to pad the sub-images to (on the right).", required=False)
         parser.add_argument("--pad_height", metavar="HEIGHT", type=int, default=None, help="The height to pad the sub-images to (at the bottom).", required=False)
+        parser.add_argument("-t", "--metadata_transfer", metavar="FIELD", type=str, default=None, help="The meta-data fields to transfer to the tiles.", required=False, nargs="*")
         return parser
 
     def _apply_args(self, ns: argparse.Namespace):
@@ -196,6 +200,7 @@ class MetaSubImages(BatchFilter):
         self.max_slope_diff_adjacent_polygons = ns.max_slope_diff_adjacent_polygons
         self.pad_width = ns.pad_width
         self.pad_height = ns.pad_height
+        self.metadata_transfer = ns.metadata_transfer
 
     def _parse_base_filter(self) -> List[Plugin]:
         """
@@ -255,6 +260,8 @@ class MetaSubImages(BatchFilter):
             self.overlap_right = 0
         if self.overlap_bottom is None:
             self.overlap_bottom = 0
+        if self.metadata_transfer is None:
+            self.metadata_transfer = []
 
         # configure sub-flow
         if self.base_filter is None:
@@ -289,6 +296,9 @@ class MetaSubImages(BatchFilter):
         result = []
 
         for item in make_list(data):
+            meta = None
+            if item.has_metadata():
+                meta = item.get_metadata()
             if self._regions_lobj is not None:
                 regions_lobj = self._regions_lobj
                 regions_xyxy = self._regions_xyxy
@@ -327,6 +337,13 @@ class MetaSubImages(BatchFilter):
                     self.logger().warning("No annotations attached")
                 if self.merge_adjacent_polygons and isinstance(new_item, ObjectDetectionData):
                     new_item = merge_polygons(new_item, max_dist=self.max_dist_adjacent_polygons, max_slope_diff=self.max_slope_diff_adjacent_polygons)
+                # transfer meta-data fields
+                if meta is not None:
+                    for field in self.metadata_transfer:
+                        if field in meta:
+                            if not new_item.has_metadata():
+                                new_item.set_metadata(dict())
+                            new_item.get_metadata()[field] = meta[field]
                 result.append(new_item)
 
         return flatten_list(result)
