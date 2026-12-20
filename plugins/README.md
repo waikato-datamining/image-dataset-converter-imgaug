@@ -1,4 +1,7 @@
 # imgaug plugins
+## Readers
+* [aruco-comparison](aruco-comparison.md)
+
 ## Filters
 * [aruco-autorotate](aruco-autorotate.md)
 * [aruco-crop](aruco-crop.md)

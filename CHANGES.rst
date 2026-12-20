@@ -41,6 +41,8 @@ Changelog
   ArUco markers
 - filters `sub-images` and `meta-sub-images` now have the `--metadata_transfer` parameter that
   specifies the names of the metadata fields to transfer to the tiles
+- added `aruco-comparison` reader that compares object detection images with the same name loaded with separate sub-flows,
+  using the ArUco markers to map the images onto each other and identify objects that stayed the same, got added or removed
 
 
 0.1.0 (2025-10-31)
